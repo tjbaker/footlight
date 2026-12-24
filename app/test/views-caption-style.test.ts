@@ -79,6 +79,8 @@ const trigger = (root: HTMLElement): HTMLButtonElement =>
   root.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]')!;
 const triggerLabel = (root: HTMLElement): HTMLElement =>
   trigger(root).querySelector<HTMLElement>("span")!;
+/** An element's inline font-family with the CSSOM's serialization quotes stripped. */
+const fontFace = (el: HTMLElement): string => el.style.fontFamily.replace(/["']/g, "");
 const popup = (root: HTMLElement): HTMLElement =>
   root.querySelector<HTMLElement>('ul[role="listbox"]')!;
 const optionRows = (root: HTMLElement): HTMLElement[] =>
@@ -306,8 +308,9 @@ describe("font picker: selection semantics", () => {
     rowByLabel(view.element, "Arial").click();
     expect(store.state.caption.font).toBe("Arial");
     expect(triggerLabel(view.element).textContent).toBe("Arial");
-    // The view writes 'Arial' (single quotes); jsdom's CSSOM serializes back with double quotes.
-    expect(triggerLabel(view.element).style.fontFamily).toBe('"Arial"');
+    // The view writes 'Arial' (single quotes); how the CSSOM serializes it back
+    // (quoted or as a bare identifier) varies by jsdom version, so compare unquoted.
+    expect(fontFace(triggerLabel(view.element))).toBe("Arial");
     expect(popup(view.element).style.display).toBe("none"); // chose → closed
     expect(document.activeElement).toBe(trigger(view.element));
     trigger(view.element).click();
@@ -323,7 +326,7 @@ describe("font picker: selection semantics", () => {
     rowByLabel(view.element, "Inter").click();
     expect(store.state.caption.font).toBe("/my/fonts/Inter.ttf");
     expect(triggerLabel(view.element).textContent).toBe("Inter"); // never the raw path
-    expect(triggerLabel(view.element).style.fontFamily).toBe('"Inter"'); // CSSOM-normalized quotes
+    expect(fontFace(triggerLabel(view.element))).toBe("Inter");
   });
 
   it("System default clears the font (and any stale custom path)", async () => {

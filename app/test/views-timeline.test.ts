@@ -70,6 +70,9 @@ function makeTimeline(patch: Partial<EditorState> = {}) {
 }
 
 const leftPct = (el: Element): number => Number.parseFloat((el as HTMLElement).style.left);
+// jsdom's CSSOM serializes percentages to 4 decimal places, so a repeating
+// fraction (100/3) reads back rounded; exact values still match to 6.
+const CSS_DIGITS = 3;
 
 beforeEach(() => {
   resetHarness();
@@ -161,7 +164,7 @@ describe("reactive track painting", () => {
     expect(chips).toHaveLength(2);
     expect(view.element.querySelectorAll(".fl-tl-suggest-mark")).toHaveLength(2);
     expect(view.element.querySelector(".fl-rdchip.swell .val")!.textContent).toBe("2");
-    expect(leftPct(chips[0]!)).toBeCloseTo(100 / 3, 6);
+    expect(leftPct(chips[0]!)).toBeCloseTo(100 / 3, CSS_DIGITS);
     chips[0]!.click();
     expect(seek).toHaveBeenLastCalledWith(9.6);
     chips[1]!.click();
@@ -216,8 +219,8 @@ describe("renderRegion / renderKf — the explicit (non-reactive) seams", () => 
     view.renderKf();
     const kfs = view.element.querySelectorAll(".fl-tl-kf:not(.ghost)");
     expect(kfs).toHaveLength(2);
-    expect(leftPct(kfs[0]!)).toBeCloseTo((7 / 30) * 100, 6);
-    expect(leftPct(kfs[1]!)).toBeCloseTo((10 / 30) * 100, 6);
+    expect(leftPct(kfs[0]!)).toBeCloseTo((7 / 30) * 100, CSS_DIGITS);
+    expect(leftPct(kfs[1]!)).toBeCloseTo((10 / 30) * 100, CSS_DIGITS);
   });
 });
 
@@ -259,9 +262,9 @@ describe("renderGhosts — assistant proposal previews", () => {
     const ds = view.element.querySelectorAll(".fl-tl-kf.ghost");
     expect(ds).toHaveLength(3);
     expect(Array.from(ds).map(leftPct)).toEqual([
-      expect.closeTo((7 / 30) * 100, 6),
-      expect.closeTo((6 / 30) * 100, 6),
-      expect.closeTo((8 / 30) * 100, 6),
+      expect.closeTo((7 / 30) * 100, CSS_DIGITS),
+      expect.closeTo((6 / 30) * 100, CSS_DIGITS),
+      expect.closeTo((8 / 30) * 100, CSS_DIGITS),
     ]);
   });
 });
